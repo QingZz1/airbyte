@@ -227,7 +227,8 @@ def traced_exception(fb_exception: FacebookRequestError):
         )
 
     elif fb_exception.http_status() == 400 and (
-        getattr(fb_exception, '_error', {}).get('type') == 'GraphBatchException' or 'GraphBatchException' in msg
+        getattr(fb_exception, "_error", {}).get("type") == "GraphBatchException"
+        or "GraphBatchException" in msg
     ):
         return AirbyteTracedException(
             message="Facebook's batch API encountered an error while processing multiple requests. This is typically a transient issue. The sync will retry automatically.",
