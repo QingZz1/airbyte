@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from airbyte._batch_handles import BatchHandle
 
     from destination_snowflake_cortex.common.catalog.catalog_providers import CatalogProvider
-    from destination_snowflake_cortex.common.state.state_writers import StateWriterBase
 
 
 class AirbyteMessageParsingError(Exception):
@@ -300,17 +299,15 @@ class RecordProcessorBase(abc.ABC):
                 state_message=state_messages[-1],
             )
 
-    def _setup(self) -> None:  # noqa: B027  # Intentionally empty, not abstract
+    def _setup(self) -> None:  # Intentionally empty, not abstract
         """Create the database.
 
         By default this is a no-op but subclasses can override this method to prepare
         any necessary resources.
         """
-        pass
 
-    def cleanup_all(self) -> None:  # noqa: B027  # Intentionally empty, not abstract
+    def cleanup_all(self) -> None:  # Intentionally empty, not abstract
         """Clean up all resources.
 
         The default implementation is a no-op.
         """
-        pass

@@ -9,7 +9,7 @@ import enum
 from contextlib import contextmanager
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional, cast, final
+from typing import TYPE_CHECKING, cast, final
 
 import pandas as pd
 import sqlalchemy
@@ -79,7 +79,7 @@ class SqlConfig(BaseModel, abc.ABC):
     schema_name: str
     """The name of the schema to write to."""
 
-    table_prefix: Optional[str] = ""
+    table_prefix: str | None = ""
     """A prefix to add to created table names."""
 
     @abc.abstractmethod
@@ -258,7 +258,6 @@ class SqlProcessorBase(RecordProcessorBase):
         By default this is a no-op. Subclasses can use this to set connection settings, such as
         timezone, case-sensitivity settings, and other session-level variables.
         """
-        pass
 
     def _invalidate_table_cache(
         self,
@@ -718,11 +717,7 @@ class SqlProcessorBase(RecordProcessorBase):
                 write_strategy = WriteStrategy.REPLACE
             elif configured_destination_sync_mode == DestinationSyncMode.append:
                 write_strategy = WriteStrategy.APPEND
-            elif configured_destination_sync_mode == DestinationSyncMode.append_dedup:
-                write_strategy = WriteStrategy.MERGE
-
-            # TODO: Consider removing the rest of these cases if they are dead code.
-            elif has_pks:
+            elif configured_destination_sync_mode == DestinationSyncMode.append_dedup or has_pks:
                 write_strategy = WriteStrategy.MERGE
             elif has_incremental_key:
                 write_strategy = WriteStrategy.APPEND
