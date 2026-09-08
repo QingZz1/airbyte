@@ -76,10 +76,15 @@ if TYPE_CHECKING:
 
 
 async def pre_connector_install(base_image_container: Container) -> Container:
-    return await base_image_container.with_env_variable("MY_PRE_BUILD_ENV_VAR", "my_pre_build_env_var_value")
+    return await base_image_container.with_env_variable(
+        "MY_PRE_BUILD_ENV_VAR", "my_pre_build_env_var_value"
+    )
+
 
 async def post_connector_install(connector_container: Container) -> Container:
-    return await connector_container.with_env_variable("MY_POST_BUILD_ENV_VAR", "my_post_build_env_var_value")
+    return await connector_container.with_env_variable(
+        "MY_POST_BUILD_ENV_VAR", "my_post_build_env_var_value"
+    )
 ```
 
 #### Build your own connector image
