@@ -25,17 +25,20 @@ from airbyte_cdk.models import (
 )
 from airbyte_cdk.sources import Source
 
-
 logger = logging.getLogger("airbyte")
 
 
 class SigV4Authenticator:
-    def __init__(self, access_key: str, secret_key: str, region: str, service: str = "grafana"):
+    def __init__(
+        self, access_key: str, secret_key: str, region: str, service: str = "grafana"
+    ):
         self.access_key = access_key
         self.secret_key = secret_key
         self.region = region
         self.service = service
-        logger.debug(f"SigV4 Initialized for service: {self.service}, region: {self.region}")
+        logger.debug(
+            f"SigV4 Initialized for service: {self.service}, region: {self.region}"
+        )
 
     def sign(self, key: bytes, msg: str) -> bytes:
         return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
@@ -47,33 +50,33 @@ class SigV4Authenticator:
         k_signing = self.sign(k_service, "aws4_request")
         return k_signing
 
-    def add_auth(self, method: str, url: str, headers: Mapping[str, str], body: bytes = b""):
+    def add_auth(
+        self, method: str, url: str, headers: Mapping[str, str], body: bytes = b""
+    ):
         t = datetime.datetime.utcnow()
         amz_date = t.strftime("%Y%m%dT%H%M%SZ")
         date_stamp = t.strftime("%Y%m%d")
         parsed_url = urlparse(url)
 
-        
         canonical_uri = parsed_url.path or "/"
         canonical_querystring = parsed_url.query
 
-        
         netloc = parsed_url.netloc
         if ":" in netloc:
             netloc = netloc.split(":")[0]
 
         payload_hash = hashlib.sha256(body or b"").hexdigest()
 
-        
         if body and "Content-Type" not in headers:
             headers["Content-Type"] = "application/json"
 
         canonical_headers = f"host:{netloc}\n" + f"x-amz-date:{amz_date}\n"
         signed_headers = "host;x-amz-date"
 
-        
         if "Content-Type" in headers:
-            canonical_headers += f"content-type:{headers['Content-Type'].strip().lower()}\n"
+            canonical_headers += (
+                f"content-type:{headers['Content-Type'].strip().lower()}\n"
+            )
             signed_headers += ";content-type"
 
         canonical_request = (
@@ -93,21 +96,29 @@ class SigV4Authenticator:
         algorithm = "AWS4-HMAC-SHA256"
         credential_scope = f"{date_stamp}/{self.region}/{self.service}/aws4_request"
         string_to_sign = (
-            algorithm + "\n" + amz_date + "\n" + credential_scope + "\n" + hashlib.sha256(canonical_request.encode("utf-8")).hexdigest()
+            algorithm
+            + "\n"
+            + amz_date
+            + "\n"
+            + credential_scope
+            + "\n"
+            + hashlib.sha256(canonical_request.encode("utf-8")).hexdigest()
         )
 
         signing_key = self.get_signature_key(date_stamp)
-        signature = hmac.new(signing_key, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+        signature = hmac.new(
+            signing_key, string_to_sign.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
 
         authorization_header = (
-            f"{algorithm} Credential={self.access_key}/{credential_scope}, " f"SignedHeaders={signed_headers}, Signature={signature}"
+            f"{algorithm} Credential={self.access_key}/{credential_scope}, "
+            f"SignedHeaders={signed_headers}, Signature={signature}"
         )
 
         headers["x-amz-date"] = amz_date
         headers["Authorization"] = authorization_header
         headers["host"] = netloc
 
-        
         logger.debug(f"SigV4 Auth generated for {method} {canonical_uri}")
 
 
@@ -154,11 +165,16 @@ class BaseGrafanaStream:
             if t.get("name") == "airbyte-temp-token":
                 logger.info(f"Deleting existing token {t.get('id')}")
                 self.grafana_client.delete_workspace_service_account_token(
-                    workspaceId=self.workspace_id, serviceAccountId=self.service_account_id, tokenId=t.get("id")
+                    workspaceId=self.workspace_id,
+                    serviceAccountId=self.service_account_id,
+                    tokenId=t.get("id"),
                 )
 
         creates = self.grafana_client.create_workspace_service_account_token(
-            workspaceId=self.workspace_id, serviceAccountId=self.service_account_id, name="airbyte-temp-token", secondsToLive=3600
+            workspaceId=self.workspace_id,
+            serviceAccountId=self.service_account_id,
+            name="airbyte-temp-token",
+            secondsToLive=3600,
         )
 
         token_key = creates["serviceAccountToken"]["key"]
@@ -168,13 +184,17 @@ class BaseGrafanaStream:
     def _delete_token(self, token_id: str):
         try:
             self.grafana_client.delete_workspace_service_account_token(
-                workspaceId=self.workspace_id, serviceAccountId=self.service_account_id, tokenId=token_id
+                workspaceId=self.workspace_id,
+                serviceAccountId=self.service_account_id,
+                tokenId=token_id,
             )
             logger.info(f"Deleted service account token id {token_id}")
         except ClientError as e:
             logger.warning(f"Failed to delete token id {token_id}: {e}")
 
-    def request(self, path: str, method: str = "GET", body: Optional[bytes] = None) -> Any:
+    def request(
+        self, path: str, method: str = "GET", body: Optional[bytes] = None
+    ) -> Any:
         self._ensure_token_created()
 
         url = f"https://{self.workspace_id}.grafana-workspace.{self.region}.amazonaws.com{path}"
@@ -185,7 +205,9 @@ class BaseGrafanaStream:
 
         resp = requests.request(method, url, headers=headers, data=body)
         if resp.status_code == 401:
-            logger.error(f"Unauthorized accessing Grafana API at {path} - verify token validity.")
+            logger.error(
+                f"Unauthorized accessing Grafana API at {path} - verify token validity."
+            )
         resp.raise_for_status()
         return resp.json()
 
@@ -257,7 +279,6 @@ class SourceAmazonGrafana(Source):
             },
         }
 
-    
         streams = [
             AirbyteStream(
                 name="users",
@@ -273,7 +294,6 @@ class SourceAmazonGrafana(Source):
             ),
         ]
 
-    
         return AirbyteCatalog(streams=streams)
 
     def streams(self, config: Mapping[str, Any]) -> List[BaseGrafanaStream]:
@@ -281,6 +301,7 @@ class SourceAmazonGrafana(Source):
 
     def read(self, logger, config, configured_catalog, state=None):
         from datetime import datetime
+
         streams_to_read = self.streams(config)
         token_manager = streams_to_read[0] if streams_to_read else None
         try:
@@ -398,7 +419,9 @@ def get_aws_credentials(config: dict) -> dict:
     session = boto3.Session()
     credentials = session.get_credentials()
     if not credentials:
-        raise ValueError("AWS credentials not found. Provide AWS keys in config or configure IRSA with metadata access.")
+        raise ValueError(
+            "AWS credentials not found. Provide AWS keys in config or configure IRSA with metadata access."
+        )
     cred = credentials.get_frozen_credentials()
     if not all([cred.access_key, cred.secret_key]):
         raise ValueError("Incomplete AWS credentials received from environment.")
