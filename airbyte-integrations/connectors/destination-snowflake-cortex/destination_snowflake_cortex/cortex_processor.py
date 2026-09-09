@@ -6,7 +6,7 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 from textwrap import dedent, indent
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import dpath
 import sqlalchemy
@@ -39,9 +39,6 @@ from destination_snowflake_cortex.globals import (
     EMBEDDING_COLUMN,
     METADATA_COLUMN,
 )
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 class SnowflakeCortexConfig(SqlConfig):
@@ -461,7 +458,6 @@ class SnowflakeCortexSqlProcessor(SqlProcessorBase):
 
         This is a no-op because metadata scans do not work with the `VECTOR` data type.
         """
-        pass
 
     @property
     def embedder(self) -> embedder.Embedder:
